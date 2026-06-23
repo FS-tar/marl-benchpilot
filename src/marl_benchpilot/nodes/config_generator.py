@@ -6,7 +6,17 @@ from marl_benchpilot.schemas import BenchPilotState, ExperimentConfig
 
 
 def config_generator_node(state: BenchPilotState) -> dict:
-    """Convert plan to a fully-resolved ExperimentConfig."""
+    """Convert plan to a fully-resolved ExperimentConfig.
+
+    If the CLI already injected an experiment_config (and it differs from
+    the hard-coded default), keep it so config-driven v1+ environments
+    are not overwritten.
+    """
+    existing = state.experiment_config
+    if existing is not None and existing.experiment_name != "overwrite_me":
+        # Config already set by CLI – don't overwrite
+        return {"status": "configured"}
+
     plan = state.experiment_plan
 
     config = ExperimentConfig(

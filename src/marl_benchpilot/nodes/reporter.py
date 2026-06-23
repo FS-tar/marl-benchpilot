@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from marl_benchpilot.schemas import BenchPilotState
@@ -55,29 +56,58 @@ def reporter_node(state: BenchPilotState) -> dict:
     lines.append("## 2. Configuration")
     lines.append("")
     if config:
-        lines.append("| Parameter | Value |")
-        lines.append("|-----------|-------|")
-        lines.append(f"| Environment | {config.environment} |")
-        lines.append(f"| Num agents | {config.num_agents} |")
-        lines.append(f"| Num episodes | {config.num_episodes} |")
-        lines.append(f"| Num seeds | {config.num_seeds} |")
-        lines.append(f"| Settings | {', '.join(config.settings)} |")
-        lines.append(f"| Smoke test | {config.smoke_test} |")
-        if getattr(config, "max_cycles", None):
+        if env_is_real:
+            # v1: real PettingZoo config — use accurate labels
+            # Infer num_agents from raw rows (agent_X_return keys) or fall back to config
+            num_agents = config.num_agents
+            if raw_rows:
+                agent_keys = [k for k in raw_rows[0].keys()
+                              if k.endswith("_return")]
+                if agent_keys:
+                    num_agents = len(agent_keys)
+
+            lines.append("| Parameter | Value |")
+            lines.append("|-----------|-------|")
+            lines.append(f"| Backend | PettingZoo MPE |")
+            lines.append(f"| Environment | simple_spread_v3 |")
+            lines.append(f"| Algorithm | random_baseline |")
+            lines.append(f"| Baseline type | random-action baseline |")
+            lines.append(f"| Num agents | {num_agents} |")
+            lines.append(f"| Num episodes | {config.num_episodes} |")
+            lines.append(f"| Num seeds | {config.num_seeds} |")
             lines.append(f"| Max cycles | {config.max_cycles} |")
+            lines.append(f"| LLM guided | False |")
+            lines.append(f"| Smoke / mock data | False |")
+        else:
+            lines.append("| Parameter | Value |")
+            lines.append("|-----------|-------|")
+            lines.append(f"| Environment | {config.environment} |")
+            lines.append(f"| Num agents | {config.num_agents} |")
+            lines.append(f"| Num episodes | {config.num_episodes} |")
+            lines.append(f"| Num seeds | {config.num_seeds} |")
+            lines.append(f"| Settings | {', '.join(config.settings)} |")
+            lines.append(f"| Smoke test | {config.smoke_test} |")
+            if getattr(config, "max_cycles", None):
+                lines.append(f"| Max cycles | {config.max_cycles} |")
     lines.append("")
 
     # Output files
     lines.append("## 3. Output Files")
     lines.append("")
-    lines.append("| File | Path |")
-    lines.append("|------|------|")
-    lines.append(f"| Plan (YAML) | `{state.plan_yaml_path}` |")
-    lines.append(f"| State (JSON) | `{state.state_json_path}` |")
-    lines.append(f"| Metrics (CSV) | `{state.metrics_csv_path}` |")
-    lines.append(f"| Reward curve (PNG) | `{state.reward_curve_png_path}` |")
-    lines.append(f"| Diagnosis (MD) | `{state.diagnosis_md_path}` |")
-    lines.append(f"| Report (MD) | `{state.report_md_path}` |")
+    lines.append("| File | Path | Description |")
+    lines.append("|------|------|-------------|")
+    lines.append(f"| Plan (YAML) | `{state.plan_yaml_path}` | Experiment plan |")
+    lines.append(f"| State (JSON) | `{state.state_json_path}` | Full workflow state |")
+    if raw_rows:
+        lines.append(f"| Metrics (CSV) | `{state.metrics_csv_path}` | Aggregate summary metrics |")
+        # raw_metrics.csv path
+        raw_path = str(Path(state.run_dir) / "raw_metrics.csv")
+        lines.append(f"| Raw Metrics (CSV) | `{raw_path}` | Per-episode rollout metrics |")
+    else:
+        lines.append(f"| Metrics (CSV) | `{state.metrics_csv_path}` | Aggregate summary metrics |")
+    lines.append(f"| Reward curve (PNG) | `{state.reward_curve_png_path}` | Reward curves |")
+    lines.append(f"| Diagnosis (MD) | `{state.diagnosis_md_path}` | Diagnosis summary |")
+    lines.append(f"| Report (MD) | `{state.report_md_path}` | This report |")
     lines.append("")
 
     # Raw metrics table (for real env runs)
