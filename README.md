@@ -46,6 +46,10 @@ MARL-BenchPilot 是一个**科研型个人项目**（非产品、非论文），
 pip install -e ".[dev]"
 
 # 运行 smoke test（使用 mock 数据验证全链路）
+# 推荐命令（显式 run 子命令）：
+python -m marl_benchpilot.cli run --config configs/smoke.yaml
+
+# 兼容命令（直接调用，行为等价）：
 python -m marl_benchpilot.cli --config configs/smoke.yaml
 
 # 查看输出

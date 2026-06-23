@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import os
+from typing import Optional
 
 import typer
 from rich.console import Console
@@ -21,28 +22,13 @@ app = typer.Typer(
 console = Console()
 
 
-@app.command(name="run")
-def run_command(
-    config: str = typer.Option(
-        "configs/smoke.yaml",
-        "--config",
-        "-c",
-        help="Path to YAML configuration file.",
-    ),
-    goal: str = typer.Option(
-        "",
-        "--goal",
-        "-g",
-        help="Research goal in natural language (overrides config).",
-    ),
-) -> None:
-    """Execute the full MARL-BenchPilot workflow."""
+def _execute_workflow(config: str, goal: str) -> None:
+    """Shared workflow execution logic used by both CLI entry points."""
     import yaml
 
     # Load config (resolve relative to project root if not absolute)
     config_path = Path(config)
     if not config_path.is_absolute():
-        # Try relative to cwd first, then relative to project root
         if not config_path.exists():
             project_root = Path(os.environ.get("PROJECT_ROOT", Path.cwd()))
             config_path = project_root / config
@@ -80,13 +66,10 @@ def run_command(
     console.print("[bold]Executing workflow...[/bold]")
     result = workflow.invoke(initial_state)
 
-    # Merge result into state (workflow returns dict-like updates)
+    # Merge result into state
     if isinstance(result, dict):
         for key, value in result.items():
             if key == "report_content":
-                # report_content is not a Pydantic field on BenchPilotState (it's
-                # a transient attribute), but save_all_artifacts reads it via
-                # getattr. We need to set it on the instance directly.
                 object.__setattr__(initial_state, "report_content", value)
             elif hasattr(initial_state, key):
                 setattr(initial_state, key, value)
@@ -102,7 +85,7 @@ def run_command(
     table.add_column("Artifact", style="cyan")
     table.add_column("Path", style="green")
 
-    artifacts = [
+    artifact_items = [
         ("Plan (YAML)", final_state.plan_yaml_path),
         ("State (JSON)", final_state.state_json_path),
         ("Metrics (CSV)", final_state.metrics_csv_path),
@@ -110,7 +93,7 @@ def run_command(
         ("Diagnosis (MD)", final_state.diagnosis_md_path),
         ("Report (MD)", final_state.report_md_path),
     ]
-    for name, path in artifacts:
+    for name, path in artifact_items:
         if path:
             table.add_row(name, path)
 
@@ -118,6 +101,58 @@ def run_command(
     console.print("")
     console.print(f"[bold green]✓ Workflow completed successfully.[/bold green]")
     console.print(f"[bold]Next run will use:[/bold] run{int(run_id[3:]) + 1:03d}")
+
+
+@app.command(name="run")
+def run_command(
+    config: str = typer.Option(
+        "configs/smoke.yaml",
+        "--config",
+        "-c",
+        help="Path to YAML configuration file.",
+    ),
+    goal: str = typer.Option(
+        "",
+        "--goal",
+        "-g",
+        help="Research goal in natural language (overrides config).",
+    ),
+) -> None:
+    """Execute the full MARL-BenchPilot workflow."""
+    _execute_workflow(config, goal)
+
+
+# Backward-compatible default callback: when no subcommand is given,
+# behave as if 'run' was specified.  This makes both
+#   python -m marl_benchpilot.cli run --config ...
+# and
+#   python -m marl_benchpilot.cli --config ...
+# work identically.
+@app.callback(invoke_without_command=True)
+def _default_callback(
+    config: str = typer.Option(
+        "configs/smoke.yaml",
+        "--config",
+        "-c",
+        help="Path to YAML configuration file.",
+    ),
+    goal: str = typer.Option(
+        "",
+        "--goal",
+        "-g",
+        help="Research goal in natural language (overrides config).",
+    ),
+) -> None:
+    """Default: runs 'run' command."""
+    # Only execute when no subcommand was given
+    import sys as _sys
+
+    # Detect whether a subcommand was given by checking argv
+    known_subcommands = set(app.registered_commands)
+    args = _sys.argv[2:]  # skip 'python -m marl_benchpilot.cli'
+    has_subcommand = any(a in known_subcommands for a in args)
+    if not has_subcommand:
+        _execute_workflow(config, goal)
 
 
 if __name__ == "__main__":
