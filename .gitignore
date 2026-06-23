@@ -1,0 +1,36 @@
+# Python virtual environments
+.venv/
+.venv_old_auto_marl/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs and outputs
+outputs/
+mlruns/
+logs/
+*.log
+
+# Large checkpoints / models
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
