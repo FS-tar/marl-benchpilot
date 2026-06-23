@@ -11,3 +11,5 @@ settings:
   - llm_guided
 metric: "episode_reward_mean"
 smoke_test: true
+seed: 42
+max_cycles: 100

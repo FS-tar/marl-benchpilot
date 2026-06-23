@@ -10,7 +10,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from marl_benchpilot.schemas import BenchPilotState, ResearchGoal
+from marl_benchpilot.schemas import BenchPilotState, ResearchGoal, ExperimentPlan, ExperimentConfig
 from marl_benchpilot.graph import build_workflow
 from marl_benchpilot.run_manager import prepare_run_dir, save_all_artifacts
 
@@ -57,6 +57,27 @@ def _execute_workflow(config: str, goal: str) -> None:
         run_id=run_id,
         run_dir=str(run_dir),
         status="init",
+        experiment_plan=ExperimentPlan(
+            environment=cfg.get("environment", "mock_env_v0"),
+            num_agents=cfg.get("num_agents", 2),
+            num_episodes=cfg.get("num_episodes", 100),
+            num_seeds=cfg.get("num_seeds", 3),
+            settings=cfg.get("settings", ["baseline"]),
+            success_criteria=cfg.get("success_criteria", ""),
+        ),
+        experiment_config=ExperimentConfig(
+            experiment_name=cfg.get("experiment_name",
+                                    f"smoke_{cfg.get('environment', 'mock_env_v0')}"),
+            environment=cfg.get("environment", "mock_env_v0"),
+            num_agents=cfg.get("num_agents", 2),
+            num_episodes=cfg.get("num_episodes", 100),
+            num_seeds=cfg.get("num_seeds", 3),
+            settings=cfg.get("settings", ["baseline"]),
+            success_criteria=cfg.get("success_criteria", ""),
+            seed=cfg.get("seed", 42),
+            smoke_test=cfg.get("smoke_test", False),
+            max_cycles=cfg.get("max_cycles", 100),
+        ),
     )
 
     # Build and run workflow
@@ -71,6 +92,8 @@ def _execute_workflow(config: str, goal: str) -> None:
         for key, value in result.items():
             if key == "report_content":
                 object.__setattr__(initial_state, "report_content", value)
+            elif key == "metrics_raw_rows":
+                object.__setattr__(initial_state, "metrics_raw_rows", value)
             elif hasattr(initial_state, key):
                 setattr(initial_state, key, value)
     final_state = initial_state

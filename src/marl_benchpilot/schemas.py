@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -46,6 +46,7 @@ class ExperimentConfig(BaseModel):
     success_criteria: str
     seed: int = 42
     smoke_test: bool = True
+    max_cycles: int = 100
 
 
 class EpisodeCurve(BaseModel):
@@ -113,6 +114,12 @@ class BenchPilotState(BaseModel):
 
     # Reporter output (transient — written to file during save)
     report_content: Optional[str] = Field(default=None, description="Generated report markdown text.")
+
+    # Raw metrics rows (v1: used by pettingzoo_runner for CSV export)
+    metrics_raw_rows: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Raw per-episode metrics rows for CSV export.",
+    )
 
     # Artifact paths
     plan_yaml_path: str = Field(default="", description="Path to plan.yaml.")

@@ -1,0 +1,16 @@
+# MARL-BenchPilot v1: PettingZoo MPE Random Baseline
+# Simple spread environment with random action baseline.
+
+research_goal: "Establish random-action baseline on PettingZoo MPE simple_spread_v3 to set a lower bound for future MARL comparisons."
+environment: "pettingzoo_mpe_simple_spread_v3"
+env_id: "simple_spread_v3"
+num_agents: 3
+num_episodes: 10
+num_seeds: 3
+algorithm: "random_baseline"
+max_cycles: 100
+settings:
+  - random_baseline
+metric: "episode_return"
+seed: 42
+smoke_test: false

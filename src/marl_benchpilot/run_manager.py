@@ -67,6 +67,22 @@ def save_all_artifacts(state: BenchPilotState) -> None:
         write_csv(csv_path, rows)
         state.metrics_csv_path = str(csv_path)
 
+    # v1: raw per-episode metrics (pettingzoo_runner or other raw-data producer)
+    raw_rows = getattr(state, "metrics_raw_rows", None)
+    if raw_rows:
+        raw_csv_path = run_dir / "metrics.csv"
+        # If mock_runner already wrote a summary CSV under this name,
+        # or the file was already created, use a different name for raw data
+        if raw_csv_path.exists():
+            raw_csv_path = run_dir / "raw_metrics.csv"
+        write_csv(raw_csv_path, raw_rows)
+        # metrics_csv_path always points to the metrics file
+        if not state.metrics_csv_path:
+            state.metrics_csv_path = str(raw_csv_path)
+        else:
+            # Keep the old path if already set by mock_runner
+            pass
+
     # reward_curve.png
     if state.metrics:
         curve_path = run_dir / "reward_curve.png"

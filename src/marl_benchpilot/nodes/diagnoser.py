@@ -10,6 +10,33 @@ from marl_benchpilot.schemas import BenchPilotState, Diagnosis
 def diagnoser_node(state: BenchPilotState) -> dict:
     """Inspect the reward curves and produce a structured diagnosis."""
     metrics = state.metrics
+    raw_rows = getattr(state, "metrics_raw_rows", None)
+    env_is_real = (
+        state.experiment_config is not None
+        and state.experiment_config.environment.startswith("pettingzoo_mpe_")
+    )
+
+    # If real env + no mock metrics, generate a simple diagnosis
+    if env_is_real and raw_rows:
+        team_returns = [r["team_return"] for r in raw_rows]
+        mean_return = sum(team_returns) / len(team_returns) if team_returns else 0.0
+
+        diagnosis = Diagnosis(
+            reward_improving=False,
+            high_seed_variance=False,
+            training_unstable=False,
+            needs_real_env=False,
+            summary=(
+                f"- Random baseline on PettingZoo MPE simple_spread_v3\n"
+                f"- Mean team return: {mean_return:.3f}\n"
+                f"- {len(raw_rows)} episode(s) collected across {state.experiment_config.num_seeds if state.experiment_config else 1} seed(s)\n"
+                f"- This establishes a lower bound for future algorithm comparisons\n"
+                f"- No learning was performed — purely random actions"
+            ),
+            severity="ok",
+        )
+        return {"diagnosis": diagnosis, "status": "diagnosed"}
+    metrics = state.metrics
 
     reward_improving = True
     high_seed_variance = False
