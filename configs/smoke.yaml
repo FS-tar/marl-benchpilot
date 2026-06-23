@@ -1,0 +1,13 @@
+# MARL-BenchPilot Smoke Test Configuration
+# MVP v0: engineering pipeline validation — no real MARL training.
+
+research_goal: "Verify that the MARL-BenchPilot engineering pipeline (LangGraph + Hydra + MLflow) runs end-to-end without errors using synthetic mock data."
+environment: "mock_env_v0"
+num_agents: 2
+num_episodes: 100
+num_seeds: 3
+settings:
+  - baseline
+  - llm_guided
+metric: "episode_reward_mean"
+smoke_test: true

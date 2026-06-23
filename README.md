@@ -21,38 +21,67 @@ MARL-BenchPilot 是一个**科研型个人项目**（非产品、非论文），
 | LLM 后端 | DeepSeek v4 Pro（通过 10818 CC Switch） | 实验设计、诊断、报告生成 | 已就绪 |
 | MARL 环境 | PettingZoo, JaxMARL | 标准多智能体环境 | 设计中 |
 | MARL 实验框架 | BenchMARL, EPyMARL | 标准化训练与 baseline | 规划中 |
-| 配置管理 | Hydra | 实验配置的分层管理与覆盖 | MVP 阶段 |
-| 实验追踪 | MLflow | 参数、指标、artifact 版本管理 | MVP 阶段 |
-| CLI | Typer | 命令行入口 | MVP 阶段 |
-| 数据校验 | Pydantic | State schema 与配置校验 | MVP 阶段 |
+| 配置管理 | Hydra | 实验配置的分层管理与覆盖 | ✅ 已就绪 |
+| 实验追踪 | MLflow | 参数、指标、artifact 版本管理 | ✅ 已就绪 |
+| CLI | Typer | 命令行入口 | ✅ 已就绪 |
+| 数据校验 | Pydantic | State schema 与配置校验 | ✅ 已就绪 |
 | RL 算法 | IPPO / MAPPO（后续接入） | baseline 算法 | 规划中 |
 
-## MVP 路线（四阶段）
+## MVP 路线（五阶段）
 
-| 阶段 | 目标 | 预计时间 | 核心交付 |
-|------|------|----------|----------|
-| MVP v1 | LangGraph + PettingZoo random/heuristic baseline | 3 天 | 跑通 Agent 工作流全链路 |
-| v2 | 接入 IPPO/MAPPO 真实 baseline | 1 周 | 可对比的 RL 训练实验 |
-| v3 | 接入 BenchMARL 标准化实验 | 1 周 | 多环境/多算法矩阵实验 |
-| v4 | LLM-reward shaping / curriculum generator | 1-2 周 | 核心创新点落地 |
+| 阶段 | 目标 | 预计时间 | 核心交付 | 状态 |
+|------|------|----------|----------|------|
+| **MVP v0** | 最小可运行闭环（mock 数据） | 1 天 | LangGraph + Typer + Pydantic 跑通 | ✅ 已完成 |
+| MVP v1 | LangGraph + PettingZoo random/heuristic baseline | 3 天 | 跑通 Agent 工作流全链路 | 🔲 待开始 |
+| v2 | 接入 IPPO/MAPPO 真实 baseline | 1 周 | 可对比的 RL 训练实验 | 🔲 规划中 |
+| v3 | 接入 BenchMARL 标准化实验 | 1 周 | 多环境/多算法矩阵实验 | 🔲 规划中 |
+| v4 | LLM-reward shaping / curriculum generator | 1-2 周 | 核心创新点落地 | 🔲 规划中 |
 
 详细计划见 `docs/04_mvp_and_advanced_plan.md`。
+
+### MVP v0 运行方法
+
+```bash
+# 安装依赖
+pip install -e ".[dev]"
+
+# 运行 smoke test（使用 mock 数据验证全链路）
+python -m marl_benchpilot.cli --config configs/smoke.yaml
+
+# 查看输出
+find outputs/run001 -type f | sort
+# outputs/run001/plan.yaml
+# outputs/run001/state.json
+# outputs/run001/metrics.csv
+# outputs/run001/reward_curve.png
+# outputs/run001/diagnosis.md
+# outputs/run001/report.md
+
+# 运行测试
+pytest
+```
+
+> ⚠️ **MVP v0 使用的是 mock/synthetic 数据**，不包含真实 MARL 训练。目的是验证工程链路的端到端可行性。
 
 ## 目录结构
 
 ```
 marl-benchpilot/
-├── configs/          # Hydra 实验配置文件
+├── configs/          # 实验配置文件
+│   └── smoke.yaml    # MVP v0 smoke test 配置
 ├── docs/             # 设计文档与调研报告
-├── outputs/          # 实验输出（run000, run001, ...）
+├── outputs/          # 实验输出（run001, run002, ...）
 ├── scripts/          # 辅助脚本
-├── src/              # 核心代码
-│   ├── agent/        # LangGraph Agent 定义
-│   ├── adapters/     # MARL 后端适配器
-│   ├── envs/         # 环境封装
-│   ├── llm/          # LLM 接口封装
-│   └── utils/        # 工具函数
-├── tests/            # 单元测试
+├── src/
+│   └── marl_benchpilot/   # 核心代码
+│       ├── cli.py          # Typer CLI 入口
+│       ├── schemas.py      # Pydantic schema
+│       ├── graph.py        # LangGraph 工作流
+│       ├── run_manager.py  # outputs/runXXX 管理
+│       ├── nodes/          # 工作流节点
+│       └── utils/          # I/O 与绘图工具
+├── tests/            # 单元测试（19 个用例，全部通过）
+├── pyproject.toml    # 项目配置与依赖
 ├── CLAUDE.md         # Claude Code 工作规范
 ├── README.md         # 本文件
 └── .gitignore

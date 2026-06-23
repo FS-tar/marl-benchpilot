@@ -1,0 +1,24 @@
+"""Config generator node: convert ExperimentPlan to ExperimentConfig."""
+
+from __future__ import annotations
+
+from marl_benchpilot.schemas import BenchPilotState, ExperimentConfig
+
+
+def config_generator_node(state: BenchPilotState) -> dict:
+    """Convert plan to a fully-resolved ExperimentConfig."""
+    plan = state.experiment_plan
+
+    config = ExperimentConfig(
+        experiment_name=f"smoke_{plan.environment}_{plan.num_agents}agents",
+        environment=plan.environment,
+        num_agents=plan.num_agents,
+        num_episodes=plan.num_episodes,
+        num_seeds=plan.num_seeds,
+        settings=plan.settings,
+        success_criteria=plan.success_criteria,
+        seed=42,
+        smoke_test=True,
+    )
+
+    return {"experiment_config": config, "status": "configured"}
